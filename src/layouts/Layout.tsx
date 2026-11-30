@@ -1,0 +1,5 @@
+import {NavLink,Outlet} from 'react-router-dom';import {Home,Mic,Receipt,Users,Package,Wallet,Truck,BarChart3,Settings} from 'lucide-react';
+const N=[['/dashboard','Home',Home],['/voice','Voice',Mic],['/history','History',Receipt],['/customers','Customers',Users],['/inventory','Stock',Package],['/expenses','Expenses',Wallet],['/suppliers','Suppliers',Truck],['/reports','Reports',BarChart3],['/settings','Settings',Settings]] as const;
+export default function Layout(){return<div className="md:flex min-h-screen"><nav className="fixed bottom-0 inset-x-0 z-10 bg-navy flex overflow-x-auto md:static md:flex-col md:w-56 md:p-3 md:gap-1 md:h-screen md:sticky md:top-0">
+{N.map(([to,l,I])=><NavLink key={to} to={to} className={({isActive})=>`flex flex-col md:flex-row items-center gap-1 md:gap-3 min-h-12 min-w-16 px-3 py-2 rounded-xl text-xs md:text-base ${isActive?'bg-brand text-white':'text-slate-300'}`}><I size={20}/>{l}</NavLink>)}</nav>
+<main className="flex-1 p-4 pb-24 md:pb-6 max-w-5xl mx-auto w-full"><Outlet/></main></div>}

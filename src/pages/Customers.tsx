@@ -1,0 +1,10 @@
+import { useState } from 'react'; import { Link, useParams } from 'react-router-dom'; import { useDB } from '../hooks/useDB'; import { CustomerService as C } from '../services/CustomerService'; import { Card, Btn, inp, TxRow, safe } from '../components/ui'; import { formatINR } from '../utils/money';
+export default function Customers() {
+    const db = useDB(), { id } = useParams(), [q, setQ] = useState(''), [n, setN] = useState(''), [p, setP] = useState(''); const cur = db.customers.find(c => c.id === id);
+    if (id && cur) {
+        const s = C.summary(cur.id); return <div><Link to="/customers" className="underline">← Customers</Link><Card className="mt-2"><div className="grid gap-2 md:grid-cols-3"><input className={inp} defaultValue={cur.name} id="en" /><input className={inp} defaultValue={cur.phone} id="ep" /><Btn onClick={() => safe(() => C.update(cur.id, (document.getElementById('en') as HTMLInputElement).value, (document.getElementById('ep') as HTMLInputElement).value))}>Save changes</Btn></div>
+            <div className="text-3xl font-bold mt-3">{formatINR(s.outstanding)} due</div><div className="text-sm">Credit {formatINR(s.credit)} · Repaid {formatINR(s.repaid)}</div></Card><Card><b>Ledger</b>{C.ledger(cur.id).map(t => <TxRow key={t.id} t={t} />)}</Card></div>
+    }
+    return <div><h1 className="text-2xl font-bold mb-3">Customers</h1><Card><div className="grid gap-2 md:grid-cols-3"><input className={inp} placeholder="Name" value={n} onChange={e => setN(e.target.value)} /><input className={inp} placeholder="Phone" value={p} onChange={e => setP(e.target.value)} /><Btn onClick={() => safe(() => { C.add(n, p); setN(''); setP('') })}>Add Customer</Btn></div></Card>
+        <input className={inp + ' mb-3'} placeholder="Search customers" value={q} onChange={e => setQ(e.target.value)} />{db.customers.filter(c => (c.name + c.phone).toLowerCase().includes(q.toLowerCase())).map(c => <Link key={c.id} to={'/customers/' + c.id}><Card className="flex justify-between"><div><b>{c.name}</b><div className="text-sm text-slate-500">{c.phone}</div></div><b>{formatINR(C.summary(c.id).outstanding)}</b></Card></Link>)}</div>
+}

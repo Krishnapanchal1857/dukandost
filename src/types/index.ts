@@ -1,0 +1,9 @@
+export type TxType='sale'|'credit'|'expense'|'purchase'|'repay';
+export type Method='cash'|'upi'|'credit';
+export interface Transaction{id:string;date:string;type:TxType;amountPaise:number;method:Method;customerId?:string;supplierId?:string;category?:string;description:string}
+export interface Customer{id:string;name:string;phone:string}
+export interface Supplier{id:string;name:string;phone:string}
+export interface Product{id:string;name:string;category:string;buyPaise:number;sellPaise:number;stock:number;minStock:number;batch?:string;expiry?:string}
+export interface StockMove{id:string;date:string;productId:string;delta:number;reason:string}
+export interface Settings{shopName:string;owner:string;lang:'hi'|'mr'|'en';dateFormat:string;speak:boolean}
+export interface DB{settings:Settings;customers:Customer[];suppliers:Supplier[];products:Product[];transactions:Transaction[];stockMoves:StockMove[]}

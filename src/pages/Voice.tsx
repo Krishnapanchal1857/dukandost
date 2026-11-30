@@ -1,0 +1,17 @@
+import {useRef,useState} from 'react';import {useSearchParams} from 'react-router-dom';import {useDB} from '../hooks/useDB';import {VoiceService} from '../services/VoiceService';import {TransactionService as T} from '../services/TransactionService';import {CustomerService as C} from '../services/CustomerService';
+import {Card,Btn,inp,TxForm,safe} from '../components/ui';import {isoDay,formatINR} from '../utils/money';import type {Transaction,TxType} from '../types';
+export default function Voice(){const db=useDB(),[sp]=useSearchParams(),pt=sp.get('type') as TxType|null;const [lang,setLang]=useState('hi-IN'),[txt,setTxt]=useState(''),[msg,setMsg]=useState(''),[listen,setListen]=useState(false);
+const blank=(type:TxType):Omit<Transaction,'id'>=>({type,amountPaise:0,method:'cash',date:isoDay(),description:''});
+const [draft,setDraft]=useState<Omit<Transaction,'id'>|null>(pt?blank(pt):null);const rec=useRef<any>(null);
+const say=(m:string)=>{setMsg(m);if(db.settings.speak&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(m))};
+const run=(s:string)=>{const r=VoiceService.parse(s,db.customers);setTxt(s);if(r.kind==='draft'){setDraft(r.draft);setMsg('Check the details, then confirm.')}else if(r.kind==='error'){setDraft(null);setMsg(r.message)}
+else{setDraft(null);const t=T.totals({from:isoDay(),to:isoDay()});say(r.q==='balance'?`${db.customers.find(c=>c.id===r.customerId)?.name} owes ${formatINR(C.summary(r.customerId!).outstanding)}`:r.q==='sales'?`Today's sales: ${formatINR(t.sales)}`:`Today's expenses: ${formatINR(t.expenses)}`)}};
+const start=()=>{const SR=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;if(!SR)return setMsg('Speech recognition is not supported here. Please type your command.');
+const r=new SR();r.lang=lang;r.onresult=(e:any)=>run(e.results[0][0].transcript);r.onerror=(e:any)=>{setMsg('Mic error: '+e.error+'. Type instead.');setListen(false)};r.onend=()=>setListen(false);rec.current=r;setListen(true);r.start()};
+const stop=()=>{rec.current?.abort();setListen(false)};
+return<div><h1 className="text-2xl font-bold mb-3">Voice Assistant</h1><Card className="text-center"><select className={inp+' max-w-xs'} value={lang} onChange={e=>setLang(e.target.value)}><option value="hi-IN">Hindi / Hinglish</option><option value="mr-IN">Marathi</option><option value="en-IN">English</option></select>
+<button aria-label="Microphone" onClick={listen?stop:start} className={`w-32 h-32 rounded-full text-5xl my-4 text-white ${listen?'bg-danger animate-pulse':'bg-brand'}`}>🎤</button>
+<div className="text-sm">{listen?'🔴 Listening… tap to stop':'Tap to speak'}</div>{listen&&<Btn kind="s" onClick={stop}>Cancel</Btn>}
+<div className="flex gap-2 mt-3"><input className={inp} placeholder="Or type a command" value={txt} onChange={e=>setTxt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&run(txt)}/><Btn onClick={()=>run(txt)}>Go</Btn></div>
+{msg&&<p className="mt-3">{msg} {!draft&&<Btn kind="s" onClick={start}>Retry</Btn>}</p>}<p className="text-xs text-slate-500 mt-3">Try: "Aaj 2000 rupaye ki sale hui" · "Rahul ke naam 500 rupaye udhaar likho" · "Rahul ne 300 rupaye wapas diye" · "Aaj kitna kharcha hua?". Basic keyword parser, not AI.</p></Card>
+{draft&&<TxForm key={JSON.stringify(draft)} init={draft} onCancel={()=>{setDraft(null);setMsg('Cancelled')}} onSave={t=>{T.add(t);setDraft(null);setMsg('Saved ✔')}}/>}</div>}

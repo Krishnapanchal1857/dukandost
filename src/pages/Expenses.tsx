@@ -1,0 +1,6 @@
+import { useState } from 'react'; import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from 'recharts'; import { useDB } from '../hooks/useDB'; import { TransactionService as T } from '../services/TransactionService'; import { Card, TxRow, TxForm, CATS, Btn } from '../components/ui'; import { isoDay } from '../utils/money';
+export default function Expenses() {
+    useDB(); const [open, setOpen] = useState(false); const L = T.list({ type: 'expense' }); const data = CATS.map(c => ({ c, v: L.filter(t => t.category === c).reduce((a, t) => a + t.amountPaise, 0) / 100 })).filter(x => x.v);
+    return <div><div className="flex justify-between mb-3"><h1 className="text-2xl font-bold">Expenses</h1><Btn onClick={() => setOpen(true)}>Add Expense</Btn></div>{open && <TxForm lockType init={{ type: 'expense', amountPaise: 0, method: 'cash', date: isoDay(), description: '', category: 'Other' }} onCancel={() => setOpen(false)} onSave={t => { T.add(t); setOpen(false) }} />}
+        <Card><b>By category (₹)</b><div className="h-52"><ResponsiveContainer><BarChart data={data}><XAxis dataKey="c" /><Tooltip /><Bar dataKey="v" fill="#DC4545" /></BarChart></ResponsiveContainer></div></Card><Card>{L.map(t => <TxRow key={t.id} t={t} onEdit={() => alert('Edit this entry from the History page')} />)}</Card></div>
+}
